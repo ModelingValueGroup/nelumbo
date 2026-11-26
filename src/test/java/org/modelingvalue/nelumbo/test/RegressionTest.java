@@ -68,6 +68,15 @@ public class RegressionTest extends NelumboTestBase {
     }
 
     @RepeatedTest(10)
+    public void operatorSplitCombiningMarksNpe() throws IOException {
+        String name = "operator-split-combining-marks-npe.nl";
+        String source = new String(
+                RegressionTest.class.getResourceAsStream(NelumboConstants.NELUMBO_TESTS + name).readAllBytes());
+        EvalResult result = evaluate(source, name, 60_000);
+        assertTrue(!result.diagnostics().isEmpty(), "diagnostics: " + result.diagnostics());
+    }
+
+    @RepeatedTest(10)
     public void literalConstructorInRuleHead() {
         testResource("literal-constructor-in-rule-head.nl");
     }
