@@ -48,7 +48,7 @@
   ],
   "license": "GNU Lesser General Public License",
   "devDependencies": {
-    "@types/node": "^25.9.9",
+    "@types/node": "^25.9.12",
     "@types/vscode": "^1.103.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
