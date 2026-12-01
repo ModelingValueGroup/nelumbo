@@ -176,6 +176,12 @@ public class KnownBugsTest extends NelumboTestBase {
         bugResource("nested-argument-variable-not-navigated.nl");
     }
 
+    @KnownBug("equality between nested generic structs with an expression inside (box(box(1+2))=box(box(3))) is false")
+    @Test
+    public void nestedGenericStructExpressionEquality() {
+        bugResource("nested-generic-struct-expression-equality.nl");
+    }
+
     @KnownBug("conditional expression (c then x else y) whose condition and branch share a variable NPEs")
     @Test
     public void thenElseSharedVariableNpe() {
