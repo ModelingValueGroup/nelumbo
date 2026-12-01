@@ -72,10 +72,16 @@ public final class Rationals extends Predicate {
             }
             return set(2, Rational.of(pn, pd)).factCI();
         } else if (factor1 != null && product != null) {
+            if (factor1.numerator().signum() == 0) {
+                return product.numerator().signum() == 0 ? unknown() : falsehoodCI();
+            }
             BigInteger dn = product.numerator().multiply(factor1.denominator());
             BigInteger dd = product.denominator().multiply(factor1.numerator());
             return set(1, Rational.of(dn, dd)).factCI();
         } else if (factor2 != null && product != null) {
+            if (factor2.numerator().signum() == 0) {
+                return product.numerator().signum() == 0 ? unknown() : falsehoodCI();
+            }
             BigInteger dn = product.numerator().multiply(factor2.denominator());
             BigInteger dd = product.denominator().multiply(factor2.numerator());
             return set(0, Rational.of(dn, dd)).factCI();
@@ -117,6 +123,9 @@ public final class Rationals extends Predicate {
         } else if (in == null && rn != null && rd != null) {
             // numerator unknown, denominator and value known:
             // in*rd == rn*id => in = rn*id/rd
+            if (id.signum() == 0) {
+                return falsehoodCI();
+            }
             BigInteger[] dr = rn.multiply(id).divideAndRemainder(rd);
             return dr[1].equals(BigInteger.ZERO) ? set(0, NInteger.of(dr[0])).factCI() : falsehoodCI();
         } else if (id == null && rn != null && rd != null) {
@@ -126,7 +135,7 @@ public final class Rationals extends Predicate {
                 return in.equals(BigInteger.ZERO) ? unknown() : falsehoodCI();
             }
             BigInteger[] dr = in.multiply(rd).divideAndRemainder(rn);
-            return dr[1].equals(BigInteger.ZERO) ? set(1, NInteger.of(dr[0])).factCI() : falsehoodCI();
+            return dr[1].equals(BigInteger.ZERO) && !dr[0].equals(BigInteger.ZERO) ? set(1, NInteger.of(dr[0])).factCI() : falsehoodCI();
         }
         return unknown();
     }
@@ -134,7 +143,7 @@ public final class Rationals extends Predicate {
     private static boolean sameAs(Rational rational, BigInteger bn, BigInteger bd) {
         BigInteger an = rational.numerator();
         BigInteger ad = rational.denominator();
-        return an.multiply(bd).equals(bn.multiply(ad));
+        return ad.signum() != 0 && bd.signum() != 0 && an.multiply(bd).equals(bn.multiply(ad));
     }
 
 }
