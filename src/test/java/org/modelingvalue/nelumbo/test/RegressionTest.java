@@ -292,6 +292,21 @@ public class RegressionTest extends NelumboTestBase {
         assertTrue(checked.stream().allMatch(QueryOutcome::expectationMatched), "mismatch: " + checked);
     }
 
+    // Every native index route rejects values outside the int range and outside
+    // the list, without answering from a wrapped low 32-bit value.
+    @RepeatedTest(10)
+    public void collectionsIndexWrapsPastIntRange() throws IOException {
+        String name = "collections-index-wraps-past-int-range.nl";
+        String source = new String(
+                RegressionTest.class.getResourceAsStream(NelumboConstants.NELUMBO_TESTS + name).readAllBytes());
+        EvalResult result = evaluate(source, name, 60_000);
+        long errors = result.diagnostics().size();
+        List<String> wrapped = result.queries().stream().filter(q -> q.result() != null)
+                .map(q -> q.query() + " ? " + q.result()).toList();
+        assertEquals(List.of(), wrapped, "queries answered from a wrapped index");
+        assertEquals(result.queries().size(), errors, "diagnostics: " + result.diagnostics());
+    }
+
     // An undeclared name in a rule body is not a variable: the rule is not
     // well-formed, the parse error is on the name itself and the query is
     // unknown (was bugs/undeclared-variable-diagnostics.nl, whose error was on
