@@ -50,6 +50,8 @@ public class Collections extends Predicate {
         return size.value().equals(found) ? factCC() : falsehoodCC();
     }
 
+    // intValue() would silently wrap large indexes onto unrelated elements.
+    // Keep the exception message-free: native diagnostics then name the class and call.
     private static int checkedIndex(NInteger index, List<?> list) {
         BigInteger value = index.value();
         int result;
