@@ -537,8 +537,16 @@ public class Node extends StructImpl implements AstElement {
         return getBinding(declaration, MutableMap.of(Map.of()));
     }
 
+    @SuppressWarnings({ "rawtypes", "unchecked" })
     public final Map<Variable, Object> getBinding(Node declaration, MutableMap<Variable, Variable> replace) {
-        return getBinding(declaration, Map.of(), false, replace);
+        Map<Variable, Object> vars = getBinding(declaration, Map.of(), false, replace);
+        if (vars != null && !replace.isEmpty()) {
+            // A later argument can introduce a replacement for a variable inside an earlier bound node.
+            // Reapply the completed map so repeated variables retain one identity throughout the match.
+            vars = vars.replaceAll(e -> e.getValue() instanceof Node node
+                    ? Entry.of(e.getKey(), node.setBinding(node, (Map) replace.get())) : e);
+        }
+        return vars;
     }
 
     public final Map<Variable, Object> getAllBinding(Node declaration) {
