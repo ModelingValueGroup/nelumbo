@@ -534,49 +534,67 @@ public class Node extends StructImpl implements AstElement {
     }
 
     public final Map<Variable, Object> getBinding(Node declaration) {
-        return getBinding(declaration, MutableMap.of(Map.of()));
+        return getBinding(declaration, Map.of(), false, MutableMap.of(Map.of()), false);
     }
 
     public final Map<Variable, Object> getBinding(Node declaration, MutableMap<Variable, Variable> replace) {
-        return getBinding(declaration, Map.of(), false, replace);
+        return getBinding(declaration, Map.of(), false, replace, true);
     }
 
     public final Map<Variable, Object> getAllBinding(Node declaration) {
-        return getBinding(declaration, Map.of(), true, MutableMap.of(Map.of()));
+        return getBinding(declaration, Map.of(), true, MutableMap.of(Map.of()), false);
     }
 
     private Map<Variable, Object> getBinding(Node declaration, Map<Variable, Object> vars, boolean all,
-            MutableMap<Variable, Variable> replace) {
+            MutableMap<Variable, Variable> replace, boolean meetRuleTypes) {
         for (int i = 0; vars != null && i < length(); i++) {
-            vars = getBinding(declaration.get(i), get(i), vars, i, all, replace);
+            vars = getBinding(declaration.get(i), get(i), vars, i, all, replace, meetRuleTypes);
         }
         return vars;
     }
 
     @SuppressWarnings({ "unchecked", "rawtypes" })
     private Map<Variable, Object> getBinding(Object declVal, Object thisIn, Map<Variable, Object> vars, int i,
-            boolean all, MutableMap<Variable, Variable> replace) {
+            boolean all, MutableMap<Variable, Variable> replace, boolean meetRuleTypes) {
         Object thisVal = !all && thisIn instanceof Variable ? null : thisIn;
         if (declVal instanceof Type declType) {
             declVal = declType.variable();
         }
         if (declVal instanceof Variable declVar) {
             Object varVal = vars.get(declVar);
+            Variable previousVar = varVal instanceof Variable ? (Variable) varVal : null;
             varVal = varVal instanceof Type || varVal instanceof Variable ? null : varVal;
             if (varVal != null) {
+                // A function call or a free type or term variable is still open: only a closed node can prove a mismatch.
+                if (meetRuleTypes && thisIn instanceof Variable var && varVal instanceof Node node
+                        && !node.type().isFunction() && node.type().typeVariables().isEmpty() && node.allVars().isEmpty() && !var.type().isAssignableFrom(node.type())) {
+                    return null;
+                }
                 if (thisVal != null && !thisVal.equals(varVal)) {
                     return null;
                 }
             } else {
                 if (thisVal == null) {
                     if (thisIn instanceof Variable var) {
-                        thisVal = declVar.setType(var.type());
+                        Type type = var.type();
+                        if (meetRuleTypes) {
+                            type = ruleTypeMeet(declVar.type(), type);
+                            if (previousVar != null) {
+                                type = ruleTypeMeet(previousVar.type(), type);
+                            }
+                        }
+                        thisVal = declVar.setType(type);
                         replace.put(var, (Variable) thisVal);
                     } else {
                         thisVal = declVar;
                     }
                 } else if (thisVal instanceof Node node && !replace.isEmpty()) {
                     thisVal = node.setBinding(node, (Map) replace.get());
+                }
+                if (meetRuleTypes && thisVal instanceof Node node && !(thisVal instanceof Variable)
+                        && !node.type().isFunction() && node.type().typeVariables().isEmpty() && node.allVars().isEmpty() && (!declVar.type().isAssignableFrom(node.type())
+                                || previousVar != null && !previousVar.type().isAssignableFrom(node.type()))) {
+                    return null;
                 }
                 if (thisVal != null && doGetBinding(thisVal, i)) {
                     vars = vars.put(declVar, thisVal);
@@ -585,15 +603,29 @@ public class Node extends StructImpl implements AstElement {
         } else if (declVal instanceof Node declNode && thisVal instanceof Node thisNode) {
             // noinspection ConstantValue
             assert !(declVal instanceof Type || declVal instanceof Variable);
-            vars = thisNode.getBinding(declNode, vars, all, replace);
+            vars = thisNode.getBinding(declNode, vars, all, replace, meetRuleTypes);
         } else if (declVal instanceof ContainingCollection<?> declList
                 && thisVal instanceof ContainingCollection<?> thisList && //
                 declList.size() == thisList.size()) {
             for (int ii = 0; ii < declList.size(); ii++) {
-                vars = getBinding(declList.get(ii), thisList.get(ii), vars, i, all, replace);
+                vars = getBinding(declList.get(ii), thisList.get(ii), vars, i, all, replace, meetRuleTypes);
+                if (vars == null) {
+                    return null;
+                }
             }
         }
         return vars;
+    }
+
+    private static Type ruleTypeMeet(Type declared, Type queried) {
+        if (declared.isAssignableFrom(queried)) {
+            return queried;
+        } else if (queried.isAssignableFrom(declared)) {
+            return declared;
+        }
+        // Unrelated variable types may have a non-empty intersection. Without a proven
+        // subtype relation, keep the existing query-directed binding instead of rejecting it.
+        return queried;
     }
 
     public Node set(Variable var, Object val) {
