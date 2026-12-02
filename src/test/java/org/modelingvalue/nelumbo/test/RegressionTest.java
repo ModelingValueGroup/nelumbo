@@ -113,6 +113,44 @@ public class RegressionTest extends NelumboTestBase {
     }
 
     @RepeatedTest(10)
+    public void zeroArityFunctionArgumentCrash() {
+        testResource("zero-arity-function-argument-crash.nl");
+    }
+
+    @RepeatedTest(10)
+    public void givenResultCallCrash() {
+        testResource("given-result-call-crash.nl");
+    }
+
+    @RepeatedTest(10)
+    public void nativeArgumentIncompleteEvaluation() {
+        testResource("native-argument-incomplete-evaluation.nl");
+    }
+
+    @RepeatedTest(10)
+    public void nativeArgumentEvaluationErrors() throws IOException {
+        String name = "native-argument-evaluation-errors.nl";
+        String source = new String(
+                RegressionTest.class.getResourceAsStream(NelumboConstants.NELUMBO_TESTS + name).readAllBytes());
+        List<String> lines = source.lines().toList();
+        int multiLine = lineOf(lines, "multi + 0 = x");
+        int boomLine = lineOf(lines, "boom + 0 = x");
+        EvalResult result = evaluate(source, name, 60_000);
+        assertEquals(2, result.diagnostics().size(), "diagnostics: " + result.diagnostics());
+        assertTrue(result.diagnostics().stream()
+                .anyMatch(d -> d.line() == multiLine && d.message().startsWith("Inconsistent result")),
+                "uniqueness diagnostic: " + result.diagnostics());
+        assertTrue(result.diagnostics().stream()
+                .anyMatch(d -> d.line() == boomLine && d.message().contains("BigInteger divide by zero")),
+                "argument exception diagnostic: " + result.diagnostics());
+        List<String> unanswered = result.queries().stream().filter(q -> q.result() == null).map(QueryOutcome::query)
+                .sorted().toList();
+        assertEquals(List.of("boom+0=x", "multi+0=x"), unanswered);
+        assertEquals(3, result.queries().size(), "queries: " + result.queries());
+        assertEquals(Boolean.TRUE, result.queries().get(2).expectationMatched(), "query after the errors");
+    }
+
+    @RepeatedTest(10)
     public void setFunctorRhsEqualsNotReduced() {
         testResource("set-functor-rhs-equals-not-reduced.nl");
     }

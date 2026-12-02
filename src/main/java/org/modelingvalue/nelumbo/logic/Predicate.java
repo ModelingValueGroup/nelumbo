@@ -288,10 +288,33 @@ public class Predicate extends Node {
         return infer(nrOfUnbound, context);
     }
 
+    private enum NativeArgumentKind {
+        VALUE, NO_VALUE, UNDECIDED, OVERFLOW
+    }
+
+    private record NativeArgumentResult(NativeArgumentKind kind, Node value, InferResult result) {
+    }
+
     private InferResult callMethod(Method method, InferContext context) {
         return CURRENT_CONTEXT.get(context.withResult(), () -> {
             try {
                 Object[] args = toArray();
+                Class<?>[] parameterTypes = method.getParameterTypes();
+                for (int i = 0; i < args.length; i++) {
+                    Node node = nativeArgumentToEvaluate(args[i], parameterTypes[i]);
+                    if (node != null) {
+                        NativeArgumentResult argument = evaluateNativeArgument(node, parameterTypes[i], context);
+                        return switch (argument.kind()) {
+                        case OVERFLOW   -> argument.result();
+                        case NO_VALUE   -> noNativeArgumentValue(argument.result());
+                        case UNDECIDED  -> unknown(argument.result().cycles(), argument.result().exceptions());
+                        case VALUE      -> {
+                            Predicate call = set(i, argument.value());
+                            yield nativeResult(call.resolve(context), call, argument.result());
+                        }
+                        };
+                    }
+                }
                 for (int i = 0; i < args.length; i++) {
                     if (args[i] instanceof Type || args[i] instanceof Variable) {
                         args[i] = null;
@@ -311,6 +334,81 @@ public class Predicate extends Node {
             }
         });
 
+    }
+
+    // Native arguments must be values accepted by the reflected parameter. Function-typed nodes also
+    // need inference when that parameter is Node itself; otherwise reflection receives an unevaluated call.
+    private static Node nativeArgumentToEvaluate(Object argument, Class<?> parameterType) {
+        return !(argument instanceof Type) && !(argument instanceof Variable) && argument instanceof Node node
+                && (node.type().isFunction() || !parameterType.isInstance(node)) ? node : null;
+    }
+
+    private NativeArgumentResult evaluateNativeArgument(Node node, Class<?> parameterType, InferContext context) {
+        // Literal functors and their equality rules require a literal-typed result variable. Without
+        // toLiteral, nested generic calls can find no equality rule and incorrectly remain unknown.
+        Variable var = new Variable(List.of(), false, node.type().nonFunction().toLiteral(), "r$" + uniqueId());
+        // NIs is the regular function-evaluation route. It supplies the binding while preserving rule
+        // inference, cycles and incompleteness, equivalent to explicitly binding the call first.
+        NIs is = new NIs(List.of(), node, var);
+        InferResult result = is.resolve(context);
+        if (result.hasStackOverflow()) {
+            return new NativeArgumentResult(NativeArgumentKind.OVERFLOW, null, result);
+        }
+        if (result.facts().isEmpty()) {
+            NativeArgumentKind kind = result.completeFacts() ? NativeArgumentKind.NO_VALUE : NativeArgumentKind.UNDECIDED;
+            return new NativeArgumentResult(kind, null, result);
+        }
+        Predicate fact = result.facts().size() == 1 ? result.facts().findFirst().orElse(null) : null;
+        Map<Variable, Object> binding = fact != null ? fact.getBinding(result.predicate()) : null;
+        if (binding == null || !(binding.get(var) instanceof Node value) || value.type().isFunction()
+                || value.equals(node) || !parameterType.isInstance(value)) {
+            // Multiple, missing, function-valued or identical results are no native argument value.
+            // Unknown avoids order-dependent selection and re-dispatch of the same unevaluated call.
+            return new NativeArgumentResult(NativeArgumentKind.UNDECIDED, null, result);
+        }
+        return new NativeArgumentResult(NativeArgumentKind.VALUE, value, result);
+    }
+
+    private InferResult noNativeArgumentValue(InferResult argument) {
+        // Only complete facts prove that no argument value exists. With variables left in this native
+        // predicate no falsehood is fully bound; returning one would close it on missing evidence.
+        // Absence of a value closes facts, but cannot repair an incomplete falsehood side.
+        Set<Predicate> falsehoods = isFullyBound() ? singleton() : Set.of();
+        return InferResult.of(this, Set.of(), true, falsehoods,
+                !falsehoods.isEmpty() && argument.completeFalsehoods(), argument.cycles(), argument.exceptions());
+    }
+
+    private InferResult nativeResult(InferResult result, Predicate evaluatedCall, InferResult argumentResult) {
+        if (result.hasStackOverflow()) {
+            return result;
+        }
+        Set<Predicate> facts = Set.of(), falsehoods = Set.of();
+        // If other argument values may still exist, the outcome for this one value cannot close either side.
+        // In particular, a falsehood for one value is not a falsehood for every possible native call.
+        boolean completeFacts = result.completeFacts() && argumentResult.completeFacts();
+        boolean completeFalsehoods = result.completeFalsehoods() && argumentResult.completeFacts();
+        // Bind against the evaluated call, then restore this original predicate so its function syntax and external
+        // variables survive, while the temporary NIs result variable stays local to argument evaluation.
+        // A result that cannot be translated back is incomplete evidence, not an absent fact or falsehood;
+        // dropping it while retaining completeness would falsely close the corresponding side.
+        for (Predicate fact : result.facts()) {
+            Map<Variable, Object> binding = fact.getBinding(evaluatedCall);
+            if (binding != null) {
+                facts = facts.add(setBinding(this, binding));
+            } else {
+                completeFacts = false;
+            }
+        }
+        for (Predicate falsehood : result.falsehoods()) {
+            Map<Variable, Object> binding = falsehood.getBinding(evaluatedCall);
+            if (binding != null) {
+                falsehoods = falsehoods.add(setBinding(this, binding));
+            } else {
+                completeFalsehoods = false;
+            }
+        }
+        return InferResult.of(this, facts, completeFacts, falsehoods, completeFalsehoods,
+                result.cycles().addAll(argumentResult.cycles()), result.exceptions().addAll(argumentResult.exceptions()));
     }
 
     public InferResult infer(int nrOfUnbound, InferContext context) {
