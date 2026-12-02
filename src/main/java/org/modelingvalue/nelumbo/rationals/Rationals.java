@@ -72,6 +72,8 @@ public final class Rationals extends Predicate {
             }
             return set(2, Rational.of(pn, pd)).factCI();
         } else if (factor1 != null && product != null) {
+            // A zero known factor leaves the other factor undetermined at product zero;
+            // a non-zero product is the only impossible case.
             if (factor1.numerator().signum() == 0) {
                 return product.numerator().signum() == 0 ? unknown() : falsehoodCI();
             }
@@ -79,6 +81,7 @@ public final class Rationals extends Predicate {
             BigInteger dd = product.denominator().multiply(factor1.numerator());
             return set(1, Rational.of(dn, dd)).factCI();
         } else if (factor2 != null && product != null) {
+            // The symmetric inverse route uses the same zero-factor rule.
             if (factor2.numerator().signum() == 0) {
                 return product.numerator().signum() == 0 ? unknown() : falsehoodCI();
             }
@@ -141,6 +144,7 @@ public final class Rationals extends Predicate {
     }
 
     private static boolean sameAs(Rational rational, BigInteger bn, BigInteger bd) {
+        // A raw zero denominator is invalid input, not a vacuous equality between cross-products.
         BigInteger an = rational.numerator();
         BigInteger ad = rational.denominator();
         return ad.signum() != 0 && bd.signum() != 0 && an.multiply(bd).equals(bn.multiply(ad));

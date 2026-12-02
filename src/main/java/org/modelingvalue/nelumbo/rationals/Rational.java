@@ -64,6 +64,7 @@ public final class Rational extends Node {
     }
 
     private static Object[] normalize(BigInteger numerator, BigInteger denominator) {
+        // Ordering and equality rely on a reduced fraction with a positive, non-zero denominator.
         if (denominator.signum() == 0) {
             throw new ArithmeticException("Rational denominator is zero");
         }
