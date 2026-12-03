@@ -347,8 +347,16 @@ public class RegressionTest extends NelumboTestBase {
         assertTrue(checked.stream().allMatch(QueryOutcome::expectationMatched), "mismatch: " + checked);
     }
 
-    // Every native index route rejects values outside the int range and outside
-    // the list, without answering from a wrapped low 32-bit value.
+    // An index outside the int range is compared with the index of a given
+    // element like any index outside the list: false, not the wrapped low 32 bits.
+    @RepeatedTest(10)
+    public void collectionsIndexPastIntRangeGivenElement() {
+        testResource("collections-index-past-int-range-given-element.nl");
+    }
+
+    // Every native route that reads or replaces the element at an index gives an
+    // error for a value outside the int range, as for any index outside the list,
+    // without answering from a wrapped low 32-bit value.
     @RepeatedTest(10)
     public void collectionsIndexWrapsPastIntRange() throws IOException {
         String name = "collections-index-wraps-past-int-range.nl";

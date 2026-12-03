@@ -89,7 +89,11 @@ import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 // rational-sign and rational-zero-factor (every rational is reduced, with a
 // positive, non-zero denominator; a zero factor does not determine the other
 // factor).
-// Promoted by pull request #193: collections-index-wraps-past-int-range.
+// Also promoted on 2026-12-03 (pull request #193):
+// collections-index-wraps-past-int-range. An index outside the int range is
+// handled as any index outside the list: an error where the element at the
+// index is read or replaced, false where it is compared with the index of a
+// given element (tests/collections-index-past-int-range-given-element.nl).
 //
 // Findings WITHOUT an .nl repro (from the 2026-09-07 review; kept here so
 // they are not lost - they cannot be tested from this suite):
