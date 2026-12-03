@@ -340,7 +340,14 @@ public class Predicate extends Node {
     // need inference when that parameter is Node itself; otherwise reflection receives an unevaluated call.
     private static Node nativeArgumentToEvaluate(Object argument, Class<?> parameterType) {
         return !(argument instanceof Type) && !(argument instanceof Variable) && argument instanceof Node node
-                && (node.type().isFunction() || !parameterType.isInstance(node)) ? node : null;
+                && (node.type().isFunction() || !parameterType.isInstance(node)
+                        || parameterType.equals(Node.class) && node.length() == 0 && hasValueRule(node)) ? node : null;
+    }
+
+    private static boolean hasValueRule(Node node) {
+        // Only an explicit value rule makes a 0-arity literal open; generic equality rules
+        // must not cause ordinary constants to be evaluated again.
+        return KnowledgeBase.current().rules().anyMatch(rule -> rule.consequence() instanceof NIs is && is.left().equals(node));
     }
 
     private NativeArgumentResult evaluateNativeArgument(Node node, Class<?> parameterType, InferContext context) {

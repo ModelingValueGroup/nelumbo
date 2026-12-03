@@ -1,6 +1,7 @@
 // Regression test (fixed 2026-12-02; was bugs/given-result-call-crash.nl).
-// Function calls used as native arguments are evaluated first, including given
-// results, nested calls and guards. Direct and explicitly bound forms agree.
+// Function calls used as arguments to reflective native predicates are evaluated
+// first, including given results, nested calls and guards. Direct and explicitly
+// bound forms agree. Equality and set builders that override inference are separate.
 import org.modelingvalue.nelumbo.sudoku.csp4x4
 
 List<List<Integer>> ::= solution(<Integer>)

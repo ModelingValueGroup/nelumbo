@@ -256,6 +256,18 @@ public class KnownBugsTest extends NelumboTestBase {
         bugResource("typed-head-variable-open-query.nl");
     }
 
+    @KnownBug("equality with a 0-arity function depends on the operand side")
+    @Test
+    public void zeroArityEqualitySideDependent() {
+        bugResource("zero-arity-equality-side-dependent.nl");
+    }
+
+    @KnownBug("function call as the given result of a set builder crashes in the reverse operand order")
+    @Test
+    public void givenResultSetBuilderCallCrash() {
+        bugResource("given-result-set-builder-call-crash.nl");
+    }
+
     @KnownBug("recursive relation whose if-guards compare two head variables (ok(n,d) <=> true if d>=n, ok(n,d+1) if d<n) does not terminate")
     @Test
     public void relationGuardOnTwoHeadVariablesHangs() {

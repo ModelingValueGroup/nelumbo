@@ -1,16 +1,29 @@
 // Regression test (fixed 2026-12-02; was bugs/zero-arity-function-argument-crash.nl).
-// A 0-arity function passed directly as an argument is evaluated before the native
-// call, equivalent to binding it first through E[l](lst=l & second(l)=x).
+// A 0-arity function passed directly as a native argument is evaluated before the
+// native call, including natives whose reflected parameter is Node itself.
 import nelumbo.collections
 
-List<Integer> ::= lst
+Integer       ::= five
+Set<Integer>  ::= ks
+List<Integer> ::= lst, fl
 Integer       ::= second(<List<Integer>>)
 
 List<Integer> l
-Integer       x
+Integer       n, x
 
-lst         == [1,2,3]
+five == 5
+ks   == {5}
+lst  == [1,2,3]
+fl   == [5,6]
 second(l)=x <=> at 1 in l = x
 
 second(lst) ? [(2)][..]
 E[l](lst=l & second(l)=x) ? [(x=2)][..]
+first in fl ? [(5)][..]
+five in ks ? [()][]
+first in fl = five ? [()][]
+E[n](five=n & n in ks) ? [()][]
+// Plain literals without a value rule keep their ordinary native behavior.
+5 in {5} ? [()][]
+first in [5,6] ? [(5)][..]
+first in [5,6] = 5 ? [()][]
