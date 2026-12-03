@@ -85,7 +85,7 @@ run_repro() {
     # nondeterministic-inference.nl), so a lucky run can flip a result
     local start
     start=$(date +%s)
-    # a repro that never ends (relation-guard-on-two-head-variables-hangs.nl) is stopped just
+    # a repro that never ends (given-result-query-diverges.nl) is stopped just
     # past the slow limit, which fails it anyway; GNU timeout, or gtimeout on macOS, if present
     local limit=()
     if command -v timeout >/dev/null 2>&1; then

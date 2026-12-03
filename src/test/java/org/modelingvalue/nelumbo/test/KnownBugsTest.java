@@ -29,7 +29,7 @@ import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 // from src/main/resources/org/modelingvalue/nelumbo/bugs/ whose query
 // expectations state the CORRECT behavior. While the bug exists the method is
 // ABORTED (grey); once fixed it FAILS with "KNOWN BUG APPEARS FIXED" - then
-// remove the @KnownBug and promote the method to RegressionTest (twenty-nine
+// remove the @KnownBug and promote the method to RegressionTest (thirty
 // promoted so far: two on 2026-09-11, three on 2026-09-24, four on 2026-09-25,
 // one on 2026-10-02, five on 2026-10-06, on 2026-10-18 one merged from
 // three unbound-lookup repros whose remaining expectations were wrong: a
@@ -94,6 +94,8 @@ import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 // handled as any index outside the list: an error where the element at the
 // index is read or replaced, false where it is compared with the index of a
 // given element (tests/collections-index-past-int-range-given-element.nl).
+// Promoted on 2026-12-03: relation-guard-on-two-head-variables-hangs (existential
+// literal-bridge values are bound before recursive relations).
 //
 // Findings WITHOUT an .nl repro (from the 2026-09-07 review; kept here so
 // they are not lost - they cannot be tested from this suite):
@@ -242,12 +244,6 @@ public class KnownBugsTest extends NelumboTestBase {
     @Test
     public void typedHeadVariableOpenQuery() {
         bugResource("typed-head-variable-open-query.nl");
-    }
-
-    @KnownBug("recursive relation whose if-guards compare two head variables (ok(n,d) <=> true if d>=n, ok(n,d+1) if d<n) does not terminate")
-    @Test
-    public void relationGuardOnTwoHeadVariablesHangs() {
-        bugResource("relation-guard-on-two-head-variables-hangs.nl");
     }
 
 }

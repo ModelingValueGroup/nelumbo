@@ -15,6 +15,7 @@ package org.modelingvalue.nelumbo.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.IOException;
 import java.math.BigInteger;
@@ -25,7 +26,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.modelingvalue.nelumbo.KnowledgeBase;
 import org.modelingvalue.nelumbo.NelumboConstants;
+import org.modelingvalue.nelumbo.logic.InferResult;
+import org.modelingvalue.nelumbo.logic.Query;
 import org.modelingvalue.nelumbo.rationals.Rational;
+import org.modelingvalue.nelumbo.syntax.ParseException;
+import org.modelingvalue.nelumbo.syntax.Parser;
+import org.modelingvalue.nelumbo.syntax.ParserResult;
+import org.modelingvalue.nelumbo.syntax.Tokenizer;
 import org.modelingvalue.nelumbo.tools.NelumboEvaluator.Diagnostic;
 import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 import org.modelingvalue.nelumbo.tools.NelumboEvaluator.QueryOutcome;
@@ -286,6 +293,45 @@ public class RegressionTest extends NelumboTestBase {
         testResource("speculative-guard-index-crash.nl");
     }
 
+    @RepeatedTest(10)
+    @Timeout(10)
+    public void relationGuardOnTwoHeadVariablesHangs() throws IOException {
+        String name = "relation-guard-on-two-head-variables-hangs.nl";
+        String source = new String(
+                RegressionTest.class.getResourceAsStream(NelumboConstants.NELUMBO_TESTS + name).readAllBytes());
+        EvalResult result = evaluate(source, name, 2_000);
+        assertTrue(result.ok(), () -> "diagnostics: " + result.diagnostics() + ", queries: " + result.queries());
+    }
+
+    @Test
+    public void existentialPrepassKeepsExceptions() {
+        run(() -> {
+            try {
+                ParserResult parsed = new Parser(new Tokenizer("""
+                        import nelumbo.integers
+
+                        Integer n
+
+                        E[n](6/0=n) ?
+                        """, "existential-prepass-exceptions.nl").tokenize()).parseNonThrowing();
+                parsed.evaluate();
+                InferResult result = queryOf(parsed).predicate().infer();
+                assertTrue(!result.exceptions().isEmpty(), () -> "division-by-zero exception lost: " + result);
+            } catch (ParseException e) {
+                fail(e);
+            }
+        });
+    }
+
+    private static Query queryOf(ParserResult parsed) {
+        for (Object root : parsed.roots()) {
+            if (root instanceof Query query) {
+                return query;
+            }
+        }
+        throw new AssertionError("no query in " + parsed.roots());
+    }
+
     // the intersection of an open and a closed set is open when an element of the
     // closed set may be in the open one (was bugs/open-set-intersection-closed.nl)
     @RepeatedTest(10)
@@ -516,6 +562,13 @@ public class RegressionTest extends NelumboTestBase {
     @RepeatedTest(10)
     public void computedCollectionElementEquality() {
         testResource("computed-collection-element-equality.nl");
+    }
+
+    // Witness substitution must not change the declaration used to match a computed set fact.
+    @Test
+    public void computedCollectionElementEqualityAfterLiteralBridgeBindings() throws IOException {
+        relationGuardOnTwoHeadVariablesHangs();
+        computedCollectionElementEquality();
     }
 
     // A free type variable that occurs twice in the type of an argument (the
