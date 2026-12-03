@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.math.BigInteger;
 import java.util.List;
 
 import org.junit.jupiter.api.RepeatedTest;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.modelingvalue.nelumbo.KnowledgeBase;
 import org.modelingvalue.nelumbo.NelumboConstants;
+import org.modelingvalue.nelumbo.rationals.Rational;
 import org.modelingvalue.nelumbo.tools.NelumboEvaluator.Diagnostic;
 import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 import org.modelingvalue.nelumbo.tools.NelumboEvaluator.QueryOutcome;
@@ -45,6 +47,34 @@ public class RegressionTest extends NelumboTestBase {
         kb.setReverseOrder(env("REVERSE_NELUMBO", false));
         kb.setRandomOrder(env("RANDOM_NELUMBO", true));
         kb.setTrace(env("TRACE_NELUMBO", false));
+    }
+
+    @RepeatedTest(10)
+    public void rationalSign() {
+        assertEquals(BigInteger.ONE, Rational.of(BigInteger.ZERO, BigInteger.valueOf(-5)).denominator());
+        testResource("rational-sign.nl");
+    }
+
+    @RepeatedTest(10)
+    public void rationalZeroFactor() throws IOException {
+        String name = "rational-zero-factor.nl";
+        String source = new String(
+                RegressionTest.class.getResourceAsStream(NelumboConstants.NELUMBO_TESTS + name).readAllBytes());
+        List<String> lines = source.lines().toList();
+        List<String> expected = List.of( //
+                lineOf(lines, "r(1/0) = a") + ":1: Rational denominator is zero", //
+                lineOf(lines, "r(0/0) = a") + ":1: Rational denominator is zero");
+        EvalResult result = evaluate(source, name, 60_000);
+        List<String> found = result.diagnostics().stream().map(d -> d.line() + ":" + d.col() + ": " + d.message())
+                .toList();
+        assertEquals(expected.stream().sorted().toList(), found.stream().sorted().toList());
+        List<String> unanswered = result.queries().stream().filter(q -> q.result() == null).map(QueryOutcome::query)
+                .sorted().toList();
+        assertEquals(List.of("r(0/0)=a", "r(1/0)=a"), unanswered);
+        List<QueryOutcome> checked = result.queries().stream().filter(q -> q.expectationMatched() != null).toList();
+        assertEquals(18, result.queries().size(), "queries: " + result.queries());
+        assertEquals(16, checked.size(), "queries with an expectation: " + result.queries());
+        assertTrue(checked.stream().allMatch(QueryOutcome::expectationMatched), "mismatch: " + checked);
     }
 
     @RepeatedTest(10)
