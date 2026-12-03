@@ -31,4 +31,8 @@ public class InconsistencyException extends NelumboException {
                 + result.predicate().toBaseString());
     }
 
+    public InconsistencyException(String message) {
+        super(message);
+    }
+
 }

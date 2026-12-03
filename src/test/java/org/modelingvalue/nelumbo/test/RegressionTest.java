@@ -14,16 +14,29 @@
 package org.modelingvalue.nelumbo.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.math.BigInteger;
 import java.util.List;
 
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.modelingvalue.collections.Entry;
+import org.modelingvalue.collections.Map;
+import org.modelingvalue.collections.Set;
+import org.modelingvalue.collections.mutable.MutableMap;
 import org.modelingvalue.nelumbo.KnowledgeBase;
 import org.modelingvalue.nelumbo.NelumboConstants;
+import org.modelingvalue.nelumbo.NodeInfo;
+import org.modelingvalue.nelumbo.integers.NInteger;
+import org.modelingvalue.nelumbo.lang.Type;
+import org.modelingvalue.nelumbo.lang.Variable;
+import org.modelingvalue.nelumbo.logic.InconsistencyException;
+import org.modelingvalue.nelumbo.logic.InferResult;
+import org.modelingvalue.nelumbo.logic.Predicate;
 import org.modelingvalue.nelumbo.tools.NelumboEvaluator.Diagnostic;
 import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 import org.modelingvalue.nelumbo.tools.NelumboEvaluator.QueryOutcome;
@@ -70,6 +83,43 @@ public class RegressionTest extends NelumboTestBase {
     @RepeatedTest(10)
     public void thenElseSharedVariable() {
         testResource("then-else-shared-variable-npe.nl");
+    }
+
+    @RepeatedTest(10)
+    public void repeatedVariableRenaming() {
+        testResource("repeated-variable-renaming.nl");
+    }
+
+    @Test
+    public void variableRenameSwapIsAppliedOnce() {
+        run(() -> {
+            Variable a = variable("a"), b = variable("b");
+            NodeInfo nodeInfo = NodeInfo.of(Type.BOOLEAN);
+            Predicate declaration = new Predicate(nodeInfo, b, a);
+            Predicate query = new Predicate(nodeInfo, a, b);
+            MutableMap<Variable, Variable> replace = MutableMap.of(Map.of());
+            Map<Variable, Object> binding = query.getBinding(declaration, replace);
+            assertEquals(Map.of(Entry.of(b, a), Entry.of(a, b)), binding);
+        });
+    }
+
+    @Test
+    public void bindingExtractionRejectsUnmatchedPredicates() {
+        run(() -> {
+            Variable a = variable("a");
+            NodeInfo nodeInfo = NodeInfo.of(Type.BOOLEAN);
+            Predicate declaration = new Predicate(nodeInfo, a, a);
+            Predicate unmatched = new Predicate(nodeInfo, NInteger.of(BigInteger.ZERO), NInteger.of(BigInteger.ONE));
+            InferResult result = InferResult.of(declaration, Set.of(unmatched), true, Set.of(unmatched), true, Set.of(), Map.of());
+            InconsistencyException facts = assertThrows(InconsistencyException.class, result::trueBindings);
+            InconsistencyException falsehoods = assertThrows(InconsistencyException.class, result::falseBindings);
+            assertTrue(facts.getMessage().contains("has no binding"), facts::getMessage);
+            assertTrue(falsehoods.getMessage().contains("has no binding"), falsehoods::getMessage);
+        });
+    }
+
+    private static Variable variable(String name) {
+        return new Variable(org.modelingvalue.collections.List.of(), false, Type.OBJECT, name);
     }
 
     @RepeatedTest(10)

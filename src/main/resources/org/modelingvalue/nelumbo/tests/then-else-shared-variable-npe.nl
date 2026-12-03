@@ -1,4 +1,4 @@
-// Regression test (fixed 2026-11-20; was bugs/then-else-shared-variable-npe.nl).
+// Regression test (fixed 2026-11-26; was bugs/then-else-shared-variable-npe.nl).
 // A conditional expression whose condition and branch share a variable must answer
 // instead of throwing a NullPointerException.
 // Also check both conditional branches, the reversed comparison, and ground cases.

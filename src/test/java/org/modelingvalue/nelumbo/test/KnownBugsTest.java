@@ -82,7 +82,7 @@ import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 // (NelumboTest.uniqueHoleNeedsAnotherHole). Promoted the same day:
 // open-set-intersection-closed (an intersection is closed only when every
 // element of a closed operand is listed by the other one).
-// Promoted on 2026-11-20: then-else-shared-variable-npe.
+// Promoted on 2026-11-26: then-else-shared-variable-npe.
 // Promoted on 2026-11-26: integer-string-32bit, comment-after-operator.
 //
 // Findings WITHOUT an .nl repro (from the 2026-09-07 review; kept here so

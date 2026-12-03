@@ -86,14 +86,20 @@ public interface InferResult {
         return completeFacts() || completeFalsehoods();
     }
 
+    private static Map<Variable, Object> bindings(Predicate predicate, Predicate declaration) {
+        Map<Variable, Object> binding = predicate.getBinding(declaration);
+        if (binding == null) {
+            throw new InconsistencyException("Inconsistent result: " + predicate + " has no binding for " + declaration);
+        }
+        return binding.removeAll(e -> e.getValue() instanceof Variable || e.getValue() instanceof Type);
+    }
+
     default Set<Map<Variable, Object>> trueBindings() {
-        return allFacts().map(p -> p.getBinding(predicate())
-                .removeAll(e -> e.getValue() instanceof Variable || e.getValue() instanceof Type)).asSet();
+        return allFacts().map(p -> bindings(p, predicate())).asSet();
     }
 
     default Set<Map<Variable, Object>> falseBindings() {
-        return allFalsehoods().map(p -> p.getBinding(predicate())
-                .removeAll(e -> e.getValue() instanceof Variable || e.getValue() instanceof Type)).asSet();
+        return allFalsehoods().map(p -> bindings(p, predicate())).asSet();
     }
 
     default Set<Pair<Object, Object>> diff(InferResult other) {
