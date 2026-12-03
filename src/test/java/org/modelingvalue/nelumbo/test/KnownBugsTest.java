@@ -29,7 +29,7 @@ import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 // from src/main/resources/org/modelingvalue/nelumbo/bugs/ whose query
 // expectations state the CORRECT behavior. While the bug exists the method is
 // ABORTED (grey); once fixed it FAILS with "KNOWN BUG APPEARS FIXED" - then
-// remove the @KnownBug and promote the method to RegressionTest (twenty-eight
+// remove the @KnownBug and promote the method to RegressionTest (twenty-nine
 // promoted so far: two on 2026-09-11, three on 2026-09-24, four on 2026-09-25,
 // one on 2026-10-02, five on 2026-10-06, on 2026-10-18 one merged from
 // three unbound-lookup repros whose remaining expectations were wrong: a
@@ -89,6 +89,7 @@ import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 // rational-sign and rational-zero-factor (every rational is reduced, with a
 // positive, non-zero denominator; a zero factor does not determine the other
 // factor).
+// Promoted by pull request #193: collections-index-wraps-past-int-range.
 //
 // Findings WITHOUT an .nl repro (from the 2026-09-07 review; kept here so
 // they are not lost - they cannot be tested from this suite):
@@ -184,22 +185,6 @@ public class KnownBugsTest extends NelumboTestBase {
     }
 
     // ==== stdlib: numbers / strings / collections / datetime ====
-
-    // the correct behavior is an error per query, which bugResource (pass = no
-    // error) cannot express: every query must have an error and no result
-    @KnownBug("list index outside the int range wraps to its low 32 bits instead of an index error")
-    @Test
-    public void collectionsIndexWrapsPastIntRange() throws IOException {
-        String name = "collections-index-wraps-past-int-range.nl";
-        String source = new String(
-                KnownBugsTest.class.getResourceAsStream(NelumboConstants.NELUMBO_BUGS + name).readAllBytes());
-        EvalResult result = evaluate(source, name, 60_000);
-        long errors = result.diagnostics().size();
-        List<String> wrapped = result.queries().stream().filter(q -> q.result() != null)
-                .map(q -> q.query() + " ? " + q.result()).toList();
-        assertEquals(List.of(), wrapped, "queries answered from a wrapped index");
-        assertEquals(result.queries().size(), errors, "diagnostics: " + result.diagnostics());
-    }
 
     @KnownBug("set-builder compared with a closed set literal holds for any set")
     @Test

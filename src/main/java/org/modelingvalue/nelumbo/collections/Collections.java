@@ -50,6 +50,22 @@ public class Collections extends Predicate {
         return size.value().equals(found) ? factCC() : falsehoodCC();
     }
 
+    // intValue() would silently wrap large indexes onto unrelated elements.
+    // Keep the exception message-free: native diagnostics then name the class and call.
+    private static int checkedIndex(NInteger index, List<?> list) {
+        BigInteger value = index.value();
+        int result;
+        try {
+            result = value.intValueExact();
+        } catch (ArithmeticException e) {
+            throw new IndexOutOfBoundsException();
+        }
+        if (result < 0 || result >= list.size()) {
+            throw new IndexOutOfBoundsException();
+        }
+        return result;
+    }
+
     @NelumboMethod
     protected InferResult index(NList list, Node element, NInteger index) {
         if (list == null || !list.complete()) {
@@ -60,7 +76,7 @@ public class Collections extends Predicate {
         }
         List<?> coll = list.collection();
         if (index != null) {
-            Object e = coll.get(index.value().intValue());
+            Object e = coll.get(checkedIndex(index, coll));
             if (element != null) {
                 return element.equals(e) ? factCC() : falsehoodCC();
             }
@@ -89,12 +105,12 @@ public class Collections extends Predicate {
         if (element != null) {
             int i = coll.firstIndexOf(element);
             if (index != null) {
-                int in = index.value().intValue();
+                int in = checkedIndex(index, coll);
                 return i >= 0 && i == in ? factCC() : falsehoodCC();
             }
             return i >= 0 ? set(2, NInteger.of(BigInteger.valueOf(i))).factCI() : falsehoodCI();
         }
-        int in = index.value().intValue();
+        int in = checkedIndex(index, coll);
         Object e = coll.get(in);
         int i = coll.firstIndexOf(e);
         return i == in ? set(1, e).factCI() : falsehoodCI();
@@ -112,12 +128,12 @@ public class Collections extends Predicate {
         if (element != null) {
             int i = coll.lastIndexOf(element);
             if (index != null) {
-                int in = index.value().intValue();
+                int in = checkedIndex(index, coll);
                 return i >= 0 && i == in ? factCC() : falsehoodCC();
             }
             return i >= 0 ? set(2, NInteger.of(BigInteger.valueOf(i))).factCI() : falsehoodCI();
         }
-        int in = index.value().intValue();
+        int in = checkedIndex(index, coll);
         Object e = coll.get(in);
         int i = coll.lastIndexOf(e);
         return i == in ? set(1, e).factCI() : falsehoodCI();
@@ -321,7 +337,8 @@ public class Collections extends Predicate {
         if (a == null || !a.complete() || i == null || e == null) {
             return unknown();
         }
-        List<Object> list = a.collection().replace(i.value().intValue(), e);
+        List<Object> coll = a.collection();
+        List<Object> list = coll.replace(checkedIndex(i, coll), e);
         if (hasIncompleteResult()) {
             return incompleteResult();
         }
