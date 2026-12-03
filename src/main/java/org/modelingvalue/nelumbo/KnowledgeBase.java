@@ -77,6 +77,7 @@ public final class KnowledgeBase implements ParseExceptionHandler {
     private static final int     MAX_LOGIC_DEPTH     = Integer.getInteger("MAX_LOGIC_DEPTH", 64);
     private static final int     MAX_LOGIC_MEMOIZ    = Integer.getInteger("MAX_LOGIC_MEMOIZ", 10000);
     private static final int     INITIAL_USAGE_COUNT = Integer.getInteger("INITIAL_USAGE_COUNT", 4);
+    public static final int      MAX_FACT_INDEX_VARIANTS = 64;
     //
     private static final Context<KnowledgeBase> CURRENT = Context.of();
     //
@@ -85,6 +86,16 @@ public final class KnowledgeBase implements ParseExceptionHandler {
     private static final QualifiedSet<Predicate, Inference> EMPTY_MEMOIZ = QualifiedSet.of(Inference::premise);
     //
     public static final KnowledgeBase BASE = new KnowledgeBase(null).initBase();
+
+    public static final class FactIndexLimitException extends NelumboException {
+        @Serial
+        private static final long serialVersionUID = 1L;
+
+        private FactIndexLimitException() {
+            super("Fact index variant limit of " + MAX_FACT_INDEX_VARIANTS + " exceeded; the fact was not added. "
+                    + "Reduce independent literal branches or split the predicate; no partial-index fallback is used.");
+        }
+    }
 
     private static class Inference extends Struct2Impl<Predicate, InferResult> {
         @Serial
@@ -624,21 +635,53 @@ public final class KnowledgeBase implements ParseExceptionHandler {
     }
 
     public void addFact(Predicate fact) {
-        List<int[]> args = fact.paths(n -> n.type().isLiteral());
+        List<int[]> shallowArgs = fact.paths(n -> n.type().isLiteral());
+        List<int[]> args = fact.paths(n -> n.type().isLiteral(), true);
+        int outerLiterals = 0;
+        for (int[] arg : args) {
+            if (arg.length == 1) {
+                outerLiterals++;
+            }
+        }
+        int intactOuterLiterals = outerLiterals;
+        int shallowSize = shallowArgs.size();
         facts.updateAndGet(map -> {
+            int[] remaining = { MAX_FACT_INDEX_VARIANTS - 1 };
             map = map.put(fact, fact.factCC());
             for (int i = 0; i < args.size(); i++) {
-                map = addFact(map, fact, fact, args, 1, i);
+                map = addFact(map, fact, fact, args, shallowSize, 1, i, intactOuterLiterals, false, 0, remaining);
             }
             return map;
         });
         resetMemoization();
     }
 
+    // Exact lookup needs every allowed wildcard combination, so independent literal
+    // siblings can exponentially grow the number of keys. A depth-D chain has D+3
+    // keys; descendants below DUMMY and deep combinations without an intact outer literal add none.
+    // Shallow function-value indexes may replace their only outer literal; only deep
+    // variants require another intact outer literal. The 64-key cap includes the original;
+    // exceeding it rejects the whole fact rather than silently using a partial index.
     private static Map<Predicate, InferResult> addFact(Map<Predicate, InferResult> map, Predicate fact, Predicate pred,
-            List<int[]> args, int count, int outer) {
+            List<int[]> args, int shallowSize, int count, int outer, int intactOuterLiterals, boolean deepVariant,
+            int selectedShallow, int[] remaining) {
         if (args.size() > count) {
             int[] idx = args.get(outer);
+            if (hasDummyAncestor(pred, idx)) {
+                return map;
+            }
+            boolean deepPath = hasLiteralAncestor(fact, idx);
+            if (!deepVariant && !deepPath && selectedShallow + 1 == shallowSize) {
+                return map;
+            }
+            boolean removesIntactOuter = fact.get(idx[0]).equals(pred.get(idx[0]));
+            if ((deepVariant || deepPath) && removesIntactOuter && intactOuterLiterals == 1) {
+                return map;
+            }
+            if (remaining[0] == 0) {
+                throw new FactIndexLimitException();
+            }
+            remaining[0]--;
             pred = pred.set(idx, Variable.DUMMY);
             InferResult result = map.get(pred);
             Set<Predicate> facts = result != null ? result.facts().add(fact) : fact.singleton();
@@ -651,11 +694,35 @@ public final class KnowledgeBase implements ParseExceptionHandler {
                 result = InferResult.factsII(pred, facts);
             }
             map = map.put(pred, result);
+            int remainingOuterLiterals = intactOuterLiterals - (removesIntactOuter ? 1 : 0);
             for (int i = outer + 1; i < args.size(); i++) {
-                map = addFact(map, fact, pred, args, count + 1, i);
+                map = addFact(map, fact, pred, args, shallowSize, count + 1, i, remainingOuterLiterals,
+                        deepVariant || deepPath, selectedShallow + (deepPath ? 0 : 1), remaining);
             }
         }
         return map;
+    }
+
+    private static boolean hasLiteralAncestor(Predicate fact, int[] idx) {
+        Object node = fact;
+        for (int i = 0; i < idx.length - 1; i++) {
+            node = ((Node) node).get(idx[i]);
+            if (((Node) node).type().isLiteral()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasDummyAncestor(Predicate pred, int[] idx) {
+        Object node = pred;
+        for (int i = 0; i < idx.length - 1; i++) {
+            node = ((Node) node).get(idx[i]);
+            if (node == Variable.DUMMY) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public InferResult getFacts(Predicate predicate, InferContext context) {
@@ -670,8 +737,19 @@ public final class KnowledgeBase implements ParseExceptionHandler {
         // that is there.
         boolean open = predicate.hasOpenPart();
         InferResult result = open ? null : facts.get().get(pred);
+        if (result == null && !open) {
+            result = getSharedVariableFacts(predicate);
+        }
         if (result != null) {
-            result = result.cast(predicate);
+            Set<Predicate> candidates = result.facts();
+            for (Predicate fact : candidates) {
+                // A wildcard key only nominates a candidate; repeated variables can still disagree.
+                if (fact.getBinding(predicate) == null) {
+                    candidates = candidates.remove(fact);
+                }
+            }
+            result = InferResult.of(result.predicate(), candidates, result.completeFacts(), result.falsehoods(),
+                    result.completeFalsehoods(), result.cycles(), result.exceptions()).cast(predicate);
             Set<Predicate> facts = result.facts();
             Set<Predicate> falsehoods = result.falsehoods();
             for (Predicate fact : facts) {
@@ -705,6 +783,39 @@ public final class KnowledgeBase implements ParseExceptionHandler {
             }
         }
         return predicate.unknown();
+    }
+
+    // One variable shared by every outer argument and nested at least once makes this
+    // linear scan a fully-wildcard lookup. A bare unbound predicate keeps normal pruning.
+    private InferResult getSharedVariableFacts(Predicate predicate) {
+        Set<Variable> variables = predicate.allVars();
+        if (variables.size() != 1) {
+            return null;
+        }
+        Variable variable = variables.get(0);
+        if (!predicate.paths(n -> n == variable).anyMatch(path -> path.length > 1)) {
+            return null;
+        }
+        for (int i = 0; i < predicate.length(); i++) {
+            if (!(predicate.get(i) instanceof Node node) || !node.allVars().contains(variable)) {
+                return null;
+            }
+        }
+        Set<Predicate> matches = Set.of();
+        for (Entry<Predicate, InferResult> entry : facts.get()) {
+            Predicate fact = entry.getKey();
+            if (entry.getValue().isTrueCC() && fact.functor().equals(predicate.functor())) {
+                Map<Variable, Object> binding = fact.getBinding(predicate);
+                // Binding alone can cross incompatible shapes; the substituted query must be identical.
+                if (binding != null && Boolean.TRUE.equals(fact.same(predicate.setBinding(predicate, binding)))) {
+                    matches = matches.add(fact);
+                }
+            }
+        }
+        if (matches.isEmpty()) {
+            return null;
+        }
+        return predicate.unique() != null ? InferResult.factsCI(predicate, matches) : InferResult.factsII(predicate, matches);
     }
 
     public void print(PrintStream stream, boolean withTokens) {

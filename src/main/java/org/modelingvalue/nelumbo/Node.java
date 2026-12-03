@@ -473,23 +473,29 @@ public class Node extends StructImpl implements AstElement {
     }
 
     // Paths (as accepted by set(int[], Object) and getNode(int[])) to all nodes,
-    // this one included, that satisfy the
-    // filter, in pre-order. Only Node arguments are traversed, not nodes inside
-    // collection.
-    // It does not descend into a node that satisfies the filter.
+    // this one included, that satisfy the filter, in pre-order. Only Node arguments
+    // are traversed, not nodes inside collections. By default it does not descend
+    // into a node that satisfies the filter.
     public List<int[]> paths(java.util.function.Predicate<Node> filter) {
-        return paths(filter, new int[0], List.of());
+        return paths(filter, false);
     }
 
-    private List<int[]> paths(java.util.function.Predicate<Node> filter, int[] path, List<int[]> paths) {
+    public List<int[]> paths(java.util.function.Predicate<Node> filter, boolean deep) {
+        return paths(filter, deep, new int[0], List.of());
+    }
+
+    private List<int[]> paths(java.util.function.Predicate<Node> filter, boolean deep, int[] path, List<int[]> paths) {
         if (filter.test(this)) {
-            return paths.add(path);
+            paths = paths.add(path);
+            if (!deep) {
+                return paths;
+            }
         }
         for (int i = 0; i < length(); i++) {
             if (get(i) instanceof Node n) {
                 int[] sub = Arrays.copyOf(path, path.length + 1);
                 sub[path.length] = i;
-                paths = n.paths(filter, sub, paths);
+                paths = n.paths(filter, deep, sub, paths);
             }
         }
         return paths;
@@ -585,6 +591,10 @@ public class Node extends StructImpl implements AstElement {
         } else if (declVal instanceof Node declNode && thisVal instanceof Node thisNode) {
             // noinspection ConstantValue
             assert !(declVal instanceof Type || declVal instanceof Variable);
+            // Nested arities must match before declaration.get(i) can be used by the recursive walk.
+            if (thisNode.length() != declNode.length()) {
+                return null;
+            }
             vars = thisNode.getBinding(declNode, vars, all, replace);
         } else if (declVal instanceof ContainingCollection<?> declList
                 && thisVal instanceof ContainingCollection<?> thisList && //

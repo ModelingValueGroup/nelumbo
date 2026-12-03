@@ -81,8 +81,8 @@ public final class Fact extends Node implements Evaluatable {
         }
         try {
             knowledgeBase.addFact(predicate);
-        } catch (InconsistencyException ie) {
-            handler.addException(new ParseException(ie.getMessage(), predicate));
+        } catch (InconsistencyException | KnowledgeBase.FactIndexLimitException e) {
+            handler.addException(new ParseException(e.getMessage(), predicate));
             return;
         }
     }
