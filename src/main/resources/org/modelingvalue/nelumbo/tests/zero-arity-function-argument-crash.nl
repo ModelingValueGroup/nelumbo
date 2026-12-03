@@ -3,7 +3,7 @@
 // native call, including natives whose reflected parameter is Node itself.
 import nelumbo.collections
 
-Integer       ::= five
+Integer       ::= five, otherFive, loopFiveA, loopFiveB
 Set<Integer>  ::= ks
 List<Integer> ::= lst, fl
 Integer       ::= second(<List<Integer>>)
@@ -11,7 +11,10 @@ Integer       ::= second(<List<Integer>>)
 List<Integer> l
 Integer       n, x
 
-five == 5
+five == otherFive
+otherFive == 5
+loopFiveA == loopFiveB
+loopFiveB == loopFiveA
 ks   == {5}
 lst  == [1,2,3]
 fl   == [5,6]
@@ -27,3 +30,9 @@ E[n](five=n & n in ks) ? [()][]
 5 in {5} ? [()][]
 first in [5,6] ? [(5)][..]
 first in [5,6] = 5 ? [()][]
+
+// A value may itself be another 0-arity literal with a value rule. Follow that chain,
+// and let the existing cycle handling stop a cyclic chain without inventing falsehood.
+five in ks ? [()][]
+first in fl = five ? [()][]
+loopFiveA in ks ? [..][..]
