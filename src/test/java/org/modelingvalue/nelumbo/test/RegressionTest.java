@@ -565,10 +565,23 @@ public class RegressionTest extends NelumboTestBase {
     }
 
     // Witness substitution must not change the declaration used to match a computed set fact.
+    // Evaluate in one knowledge base, with the literal-bridge queries first.
     @Test
     public void computedCollectionElementEqualityAfterLiteralBridgeBindings() throws IOException {
-        relationGuardOnTwoHeadVariablesHangs();
-        computedCollectionElementEquality();
+        String name = "relation-guard-on-two-head-variables-hangs.nl";
+        String source = new String(
+                RegressionTest.class.getResourceAsStream(NelumboConstants.NELUMBO_TESTS + name).readAllBytes());
+        String interactions = """
+                {1+1} = {2} ? [()][]
+                {2} = {1+1} ? [()][]
+                {1+1, 3} = {2, 3} ? [()][]
+                [1+1] = [2] ? [()][]
+                s = {1+1} ? [(s={2})][..]
+                l = [1+1] ? [(l=[2])][..]
+                2 in {1+1} ? [()][]
+                """;
+        EvalResult result = evaluate(source + "\nList<Integer> l\n" + interactions, name, 2_000);
+        assertTrue(result.ok(), () -> "diagnostics: " + result.diagnostics() + ", queries: " + result.queries());
     }
 
     // A free type variable that occurs twice in the type of an argument (the
