@@ -46,8 +46,7 @@ import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 // and the guardless alternative gives a conflict; and on 2026-10-27
 // decided-conjunction-hides-later-result: a shallow unknown is no longer
 // remembered, and inconsistency-missed-by-rule-order: the consistency check
-// between rules is symmetric; on 2026-12-02 rational-sign and
-// rational-zero-factor).
+// between rules is symmetric).
 //
 // The CLI twin is ./run-all-tests-with-CLI (repo root): the SAME bug can
 // manifest differently on the CLI vs this test JVM (proven 2026-09-13: the
@@ -57,7 +56,8 @@ import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 // Dedup review 2026-09-13 (criterion: truly identical construct): no merges.
 // collections-index-out-of-range (bare native index crash) != speculative-guard
 // (guard evaluation semantics); datetime multiply-overflow != year-360 (the
-// two crash repros were promoted on 2026-10-26); rational sign != zero-factor; the three reduction repros (bba88fc8 family)
+// two crash repros were promoted on 2026-10-26); rational sign != zero-factor
+// (both promoted on 2026-12-03); the three reduction repros (bba88fc8 family)
 // were all fixed and promoted to RegressionTest on 2026-09-24, and the whole
 // state/race cluster (empty-set-branch-in-map-lambda, neighbor-query-changes-
 // result, nondeterministic-inference) plus rule-pos-on-mapped-collection-list-
@@ -83,8 +83,12 @@ import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 // (NelumboTest.uniqueHoleNeedsAnotherHole). Promoted the same day:
 // open-set-intersection-closed (an intersection is closed only when every
 // element of a closed operand is listed by the other one).
-// Promoted on 2026-11-19: multiline-string-assert.
 // Promoted on 2026-11-26: integer-string-32bit, comment-after-operator.
+// Promoted on 2026-12-03 (pull requests #188 and #194): multiline-string-assert
+// (the -ea check of a token's text looks across the lines the token spans),
+// rational-sign and rational-zero-factor (every rational is reduced, with a
+// positive, non-zero denominator; a zero factor does not determine the other
+// factor).
 //
 // Findings WITHOUT an .nl repro (from the 2026-09-07 review; kept here so
 // they are not lost - they cannot be tested from this suite):

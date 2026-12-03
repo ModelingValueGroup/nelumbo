@@ -1,4 +1,4 @@
-// Regression test (fixed 2026-11-19; was bugs/operator-split-combining-marks-npe.nl).
+// Regression test (found by fuzzing, fixed 2026-11-19; never a bugs/ repro).
 // An operator token ending in two combining marks must give a parse error,
 // not a NullPointerException when the parser splits the token. (Was:
 // TokenType.of returned null for the split-off remainder, because a
