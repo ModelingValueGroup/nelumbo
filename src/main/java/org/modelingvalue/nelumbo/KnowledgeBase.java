@@ -660,8 +660,10 @@ public final class KnowledgeBase implements ParseExceptionHandler {
     // siblings can exponentially grow the number of keys. A depth-D chain has D+3
     // keys; descendants below DUMMY and deep combinations without an intact outer literal add none.
     // Shallow function-value indexes may replace their only outer literal; only deep
-    // variants require another intact outer literal. The 64-key cap includes the original;
-    // exceeding it rejects the whole fact rather than silently using a partial index.
+    // variants require another intact outer literal. The fixed 64-key budget applies per asserted fact
+    // and is a conservative time/memory bound, not a language-semantics threshold. For owns(Piet,tree(...)),
+    // n independent leaves require 2^n + 2 keys, so five fit (34) and six are rejected (66).
+    // Exceeding the budget rejects the whole fact rather than silently using a partial index.
     private static Map<Predicate, InferResult> addFact(Map<Predicate, InferResult> map, Predicate fact, Predicate pred,
             List<int[]> args, int shallowSize, int count, int outer, int intactOuterLiterals, boolean deepVariant,
             int selectedShallow, int[] remaining) {
@@ -786,7 +788,8 @@ public final class KnowledgeBase implements ParseExceptionHandler {
     }
 
     // One variable shared by every outer argument and nested at least once makes this
-    // linear scan a fully-wildcard lookup. A bare unbound predicate keeps normal pruning.
+    // linear scan a fully-wildcard lookup. Only original assertions are scanned; this narrow
+    // structural form does not introduce general unbound enumeration. A bare unbound predicate keeps normal pruning.
     private InferResult getSharedVariableFacts(Predicate predicate) {
         Set<Variable> variables = predicate.allVars();
         if (variables.size() != 1) {

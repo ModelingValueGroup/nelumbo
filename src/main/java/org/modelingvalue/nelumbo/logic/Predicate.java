@@ -385,7 +385,7 @@ public class Predicate extends Node {
                     break;
                 }
             } else if (indexes.size() == 1 && get(i) instanceof Node node && node.functor() != null && node.functor().isStruct()) {
-                // Only one struct unique hole closes on a nested variable; several variables do not.
+                // A struct closes on one distinct nested variable; several distinct variables do not close it.
                 Set<Variable> variables = node.allVars();
                 if (variables.size() > 1) {
                     return null;
