@@ -544,4 +544,37 @@ public class RegressionTest extends NelumboTestBase {
         testResource("type-variable-name-prefix-split.nl");
     }
 
+    @RepeatedTest(10)
+    public void typedHeadVariableOpenQuery() throws IOException {
+        String name = "typed-head-variable-open-query.nl";
+        String source = new String(
+                RegressionTest.class.getResourceAsStream(NelumboConstants.NELUMBO_TESTS + name).readAllBytes());
+        testResource(name);
+
+        List<String> lines = source.lines().toList();
+        int firstQuery = lineOf(lines, "Who is a sister of Piet") - 1;
+        String declarations = String.join("\n", lines.subList(0, firstQuery)) + "\n";
+        List<String> queries = lines.subList(firstQuery, firstQuery + 3);
+        List<String> expected = List.of("[(Who=Marie),..][..]", "[..][..]", "[()][]");
+        for (int i = 0; i < queries.size(); i++) {
+            for (int j = 0; j < queries.size(); j++) {
+                for (int k = 0; k < queries.size(); k++) {
+                    if (i != j && i != k && j != k) {
+                        List<Integer> order = List.of(i, j, k);
+                        String orderedQueries = order.stream().map(queries::get).reduce("", (a, b) -> a + b + "\n");
+                        // Repeating the sequence distinguishes the direct result from its memoized counterpart.
+                        EvalResult result = evaluate(declarations + orderedQueries + orderedQueries, name, 60_000);
+                        assertEquals(List.of(), result.diagnostics(), "query order: " + order);
+                        assertEquals(2 * queries.size(), result.queries().size(), "query order: " + order);
+                        for (int q = 0; q < 2 * order.size(); q++) {
+                            QueryOutcome outcome = result.queries().get(q);
+                            assertEquals(expected.get(order.get(q % order.size())), outcome.result(), "query order: " + order);
+                            assertEquals(Boolean.TRUE, outcome.expectationMatched(), "query order: " + order);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
 }
