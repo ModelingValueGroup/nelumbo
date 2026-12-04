@@ -79,8 +79,44 @@ public final class BuildSet extends Quantifier {
                         new NSet(val.type(), Set.of(val), false)));
             }
         }
-        return InferResult.of(this, facts, true, falsehoods, completeFalsehoods, predResult.cycles(),
-                predResult.exceptions());
+        Node given = (Node) get(1);
+        // The given result constrains the computed set; a match keeps the computed fact for variable binding,
+        // while a falsehood keeps the original comparison. Undecided sets are only completeness bookkeeping
+        // until non-member constraints have been resolved.
+        Set<Predicate> validFacts = Set.of(), validFalsehoods = Set.of();
+        Set<Predicate> undecidedFacts = Set.of(), undecidedFalsehoods = Set.of();
+        for (Predicate fact : facts) {
+            NSet computed = ((BuildSet) fact).set();
+            Predicate original = fact.set(1, given);
+            Boolean same = given.same(computed);
+            if (same == null) {
+                undecidedFacts = undecidedFacts.add(original);
+                undecidedFalsehoods = undecidedFalsehoods.add(original);
+            } else if (same) {
+                validFacts = validFacts.add(fact);
+            } else {
+                validFalsehoods = validFalsehoods.add(original);
+            }
+        }
+        for (Predicate falsehood : falsehoods) {
+            if (given instanceof Variable) {
+                validFalsehoods = validFalsehoods.add(falsehood);
+                continue;
+            }
+            if (given instanceof NSet givenSet) {
+                NSet nonMembers = ((BuildSet) falsehood).set();
+                Predicate original = falsehood.set(1, given);
+                if (nonMembers.collection().allMatch(givenSet.collection()::contains)) {
+                    validFalsehoods = validFalsehoods.add(original);
+                } else if (givenSet.hasOpenPart()) {
+                    undecidedFalsehoods = undecidedFalsehoods.add(original);
+                }
+            }
+        }
+        undecidedFacts = undecidedFacts.removeAll(validFalsehoods);
+        undecidedFalsehoods = undecidedFalsehoods.removeAll(validFalsehoods);
+        return InferResult.of(this, validFacts, undecidedFacts.isEmpty(), validFalsehoods,
+                completeFalsehoods && undecidedFalsehoods.isEmpty(), predResult.cycles(), predResult.exceptions());
     }
 
     @Override

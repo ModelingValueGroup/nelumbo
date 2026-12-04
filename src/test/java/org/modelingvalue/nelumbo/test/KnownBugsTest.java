@@ -29,7 +29,7 @@ import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 // from src/main/resources/org/modelingvalue/nelumbo/bugs/ whose query
 // expectations state the CORRECT behavior. While the bug exists the method is
 // ABORTED (grey); once fixed it FAILS with "KNOWN BUG APPEARS FIXED" - then
-// remove the @KnownBug and promote the method to RegressionTest (twenty-nine
+// remove the @KnownBug and promote the method to RegressionTest (thirty-one
 // promoted so far: two on 2026-09-11, three on 2026-09-24, four on 2026-09-25,
 // one on 2026-10-02, five on 2026-10-06, on 2026-10-18 one merged from
 // three unbound-lookup repros whose remaining expectations were wrong: a
@@ -83,6 +83,7 @@ import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 // (NelumboTest.uniqueHoleNeedsAnotherHole). Promoted the same day:
 // open-set-intersection-closed (an intersection is closed only when every
 // element of a closed operand is listed by the other one).
+// Promoted on 2026-11-26: then-else-shared-variable-npe.
 // Promoted on 2026-11-26: integer-string-32bit, comment-after-operator.
 // Promoted on 2026-12-03 (pull requests #188 and #194): multiline-string-assert
 // (the -ea check of a token's text looks across the lines the token spans),
@@ -94,6 +95,7 @@ import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 // handled as any index outside the list: an error where the element at the
 // index is read or replaced, false where it is compared with the index of a
 // given element (tests/collections-index-past-int-range-given-element.nl).
+// Promoted on 2026-12-02: set-builder-equals-any-set.
 //
 // Findings WITHOUT an .nl repro (from the 2026-09-07 review; kept here so
 // they are not lost - they cannot be tested from this suite):
@@ -182,18 +184,34 @@ public class KnownBugsTest extends NelumboTestBase {
         bugResource("nested-generic-struct-expression-equality.nl");
     }
 
-    @KnownBug("conditional expression (c then x else y) whose condition and branch share a variable NPEs")
-    @Test
-    public void thenElseSharedVariableNpe() {
-        bugResource("then-else-shared-variable-npe.nl");
-    }
-
     // ==== stdlib: numbers / strings / collections / datetime ====
 
-    @KnownBug("set-builder compared with a closed set literal holds for any set")
+    @KnownBug("normalize() keeps negative denominators: -2 > 0 inferred")
     @Test
-    public void setBuilderEqualsAnySet() {
-        bugResource("set-builder-equals-any-set.nl");
+    public void rationalSign() {
+        bugResource("rational-sign.nl");
+    }
+
+    @KnownBug("zero factor builds n/0 rationals")
+    @Test
+    public void rationalZeroFactor() {
+        bugResource("rational-zero-factor.nl");
+    }
+
+    // the correct behavior is an error per query, which bugResource (pass = no
+    // error) cannot express: every query must have an error and no result
+    @KnownBug("list index outside the int range wraps to its low 32 bits instead of an index error")
+    @Test
+    public void collectionsIndexWrapsPastIntRange() throws IOException {
+        String name = "collections-index-wraps-past-int-range.nl";
+        String source = new String(
+                KnownBugsTest.class.getResourceAsStream(NelumboConstants.NELUMBO_BUGS + name).readAllBytes());
+        EvalResult result = evaluate(source, name, 60_000);
+        long errors = result.diagnostics().size();
+        List<String> wrapped = result.queries().stream().filter(q -> q.result() != null)
+                .map(q -> q.query() + " ? " + q.result()).toList();
+        assertEquals(List.of(), wrapped, "queries answered from a wrapped index");
+        assertEquals(result.queries().size(), errors, "diagnostics: " + result.diagnostics());
     }
 
     @KnownBug("year counted as 360 days in period comparison")
