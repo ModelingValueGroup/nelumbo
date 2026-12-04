@@ -68,7 +68,7 @@ m(Juliana)=x        ? [..][..]             // unknown
 
 The exact rules:
 
-- Uniqueness constrains the **variable** that fills the hole. Only a top-level argument that is an unbound variable counts; a term such as `m(x)` in the left hole of `=` is not constrained, which is why `m(x)=Juliana` may have several answers.
+- Uniqueness constrains one distinct unbound variable: either a top-level argument or the only variable in a `struct` supplied for a single unique hole. A struct with several distinct variables, or a non-struct function application such as `m(x)`, does not close the hole. This is why `m(x)=Juliana` may have several answers.
 - The check applies when exactly one unique hole holds an unbound variable. With two (`x=y`, or `married(p,q)` for `married(<one Person>, <one Person>)`) nothing is checked.
 - A hole is closed per combination of the **other** arguments, so it needs other arguments that are bound (and literal, for facts). A functor therefore needs at least two type holes to declare one of them unique: a pattern whose only type hole is unique, such as `winner(<one Person>)` or `score of <NAME> is <one Integer>` (a token hole is not a type hole), is an error at the hole: `Unique hole <one Person> needs at least 2 type holes in its functor`.
 - A value with an [open collection](../packages/collections.md#open-collections--) in it is only partly known, so it closes the hole only against values that cannot be the same: after `fact m(X)={1,..}`, `m(X)={2}` is false, but `m(X)={1,2}` and `m(X)={1,..}` are unknown.

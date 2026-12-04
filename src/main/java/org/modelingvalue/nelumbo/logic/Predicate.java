@@ -384,6 +384,18 @@ public class Predicate extends Node {
                     unique = null;
                     break;
                 }
+            } else if (indexes.size() == 1 && get(i) instanceof Node node && node.functor() != null && node.functor().isStruct()) {
+                // A struct closes on one distinct nested variable; several distinct variables do not close it.
+                Set<Variable> variables = node.allVars();
+                if (variables.size() > 1) {
+                    return null;
+                } else if (variables.size() == 1) {
+                    if (unique == null) {
+                        unique = variables.get(0);
+                    } else {
+                        return null;
+                    }
+                }
             }
         }
         return unique;
