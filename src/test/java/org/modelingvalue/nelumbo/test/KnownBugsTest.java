@@ -95,6 +95,7 @@ import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 // handled as any index outside the list: an error where the element at the
 // index is read or replaced, false where it is compared with the index of a
 // given element (tests/collections-index-past-int-range-given-element.nl).
+// Promoted on 2026-12-02: typed-head-variable-open-query.
 //
 // Findings WITHOUT an .nl repro (from the 2026-09-07 review; kept here so
 // they are not lost - they cannot be tested from this suite):
@@ -231,12 +232,6 @@ public class KnownBugsTest extends NelumboTestBase {
     @Test
     public void holelessFunctorInTransformation() {
         bugResource("holeless-functor-in-transformation.nl");
-    }
-
-    @KnownBug("rule head variable of a narrower type (Female f) yields bindings of the wrong type for an open query (Who is a sister of Piet lists a Male)")
-    @Test
-    public void typedHeadVariableOpenQuery() {
-        bugResource("typed-head-variable-open-query.nl");
     }
 
     @KnownBug("recursive relation whose if-guards compare two head variables (ok(n,d) <=> true if d>=n, ok(n,d+1) if d<n) does not terminate")
