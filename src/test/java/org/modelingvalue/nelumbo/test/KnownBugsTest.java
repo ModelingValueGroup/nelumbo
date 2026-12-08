@@ -29,7 +29,7 @@ import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 // from src/main/resources/org/modelingvalue/nelumbo/bugs/ whose query
 // expectations state the CORRECT behavior. While the bug exists the method is
 // ABORTED (grey); once fixed it FAILS with "KNOWN BUG APPEARS FIXED" - then
-// remove the @KnownBug and promote the method to RegressionTest (thirty
+// remove the @KnownBug and promote the method to RegressionTest (thirty-one
 // promoted so far: two on 2026-09-11, three on 2026-09-24, four on 2026-09-25,
 // one on 2026-10-02, five on 2026-10-06, on 2026-10-18 one merged from
 // three unbound-lookup repros whose remaining expectations were wrong: a
@@ -46,8 +46,7 @@ import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 // and the guardless alternative gives a conflict; and on 2026-10-27
 // decided-conjunction-hides-later-result: a shallow unknown is no longer
 // remembered, and inconsistency-missed-by-rule-order: the consistency check
-// between rules is symmetric; on 2026-12-03 nested-generic-struct-expression-
-// equality: common supertypes include argument-wise recursive candidates).
+// between rules is symmetric).
 //
 // The CLI twin is ./run-all-tests-with-CLI (repo root): the SAME bug can
 // manifest differently on the CLI vs this test JVM (proven 2026-09-13: the
@@ -95,7 +94,12 @@ import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 // handled as any index outside the list: an error where the element at the
 // index is read or replaced, false where it is compared with the index of a
 // given element (tests/collections-index-past-int-range-given-element.nl).
-// Promoted on 2026-12-02: typed-head-variable-open-query.
+// Promoted on 2026-12-08 (pull requests #198 and #200):
+// typed-head-variable-open-query (a rule match keeps the narrower of two
+// related variable types and rejects a concrete value outside the type of the
+// head variable) and nested-generic-struct-expression-equality (the common
+// type of two generic types with the same constructor is taken per type
+// argument).
 //
 // Findings WITHOUT an .nl repro (from the 2026-09-07 review; kept here so
 // they are not lost - they cannot be tested from this suite):
