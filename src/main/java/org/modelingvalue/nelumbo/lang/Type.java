@@ -624,11 +624,7 @@ public final class Type extends Node implements FunctorOrType {
                     }
                 }
             }
-            if (common.size() == 1) {
-                return common.get(0);
-            } else if (common.size() > 1) {
-                return new Type(List.of(), common);
-            }
+            return minimalCommon(common);
         } else if (!TYPE.equals(this) && !TYPE.equals(other) && //
                 variable() == null && other.variable() == null) {
             Set<Type> supers = Set.of();
@@ -636,14 +632,52 @@ public final class Type extends Node implements FunctorOrType {
                 for (Type o : other.supers()) {
                     if (t.equals(o)) {
                         supers = supers.add(t);
+                    } else {
+                        Type recursive = recursiveCommon(t, o);
+                        if (recursive != null) {
+                            supers = supers.add(recursive);
+                        }
                     }
                 }
             }
-            if (supers.size() == 1) {
-                return supers.get(0);
-            } else if (supers.size() > 1) {
-                return new Type(List.of(), supers);
+            return minimalCommon(supers);
+        }
+        return null;
+    }
+
+    private static Type recursiveCommon(Type left, Type right) {
+        // Many ancestors have independent arguments per member, so one argument-wise result is not a safe supertype.
+        if (left.isMany() || right.isMany() || !left.hasArguments() || !right.hasArguments() || !left.original().equals(right.original())
+                || left.arguments().size() != right.arguments().size()) {
+            return null;
+        }
+        // Differing ancestors can hide a more specific argument-wise common type needed to match nested terms.
+        List<Type> arguments = List.of();
+        for (int i = 0; i < left.arguments().size(); i++) {
+            Type argument = left.arguments().get(i).common(right.arguments().get(i));
+            if (argument == null) {
+                return null;
             }
+            arguments = arguments.add(argument);
+        }
+        return left.setArguments(arguments);
+    }
+
+    private static Type minimalCommon(Set<Type> candidates) {
+        Set<Type> minimal = candidates;
+        for (Type candidate : candidates) {
+            for (Type other : candidates) {
+                // A broader candidate beside its own subtype makes reduction depend on evaluation order.
+                if (!candidate.equals(other) && candidate.isAssignableFrom(other)) {
+                    minimal = minimal.remove(candidate);
+                    break;
+                }
+            }
+        }
+        if (minimal.size() == 1) {
+            return minimal.get(0);
+        } else if (minimal.size() > 1) {
+            return new Type(List.of(), minimal);
         }
         return null;
     }
