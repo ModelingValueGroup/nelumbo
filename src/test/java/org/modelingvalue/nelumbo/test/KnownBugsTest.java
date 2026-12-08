@@ -174,6 +174,18 @@ public class KnownBugsTest extends NelumboTestBase {
         assertTrue(result.diagnostics().get(0).message().startsWith("Unexpected token '<'"), "diagnostics: " + result.diagnostics());
     }
 
+    @KnownBug("line starting with `first in` or `last in` after a query without an expected result is a parse error (Unexpected token 'in', expected 'index') and that query gets no result")
+    @Test
+    public void querySwallowedByNextLineFunction() {
+        bugResource("query-swallowed-by-next-line-function.nl");
+    }
+
+    @KnownBug("functor with more than 6 type holes cannot be declared (Exception during construction)")
+    @Test
+    public void functorWithSevenHoles() {
+        bugResource("functor-with-seven-holes.nl");
+    }
+
     // ==== logic / quantifiers / facts ====
 
     @KnownBug("variable nested in a fact argument (owns(Piet,box(n))) is not bound by the lookup")
