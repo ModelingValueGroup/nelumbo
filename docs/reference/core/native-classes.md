@@ -243,7 +243,7 @@ One class hosts all three string primitives as `@NelumboMethod`s: `string_concat
 
 - Backs: `>` on `DateTime`, `Date`, `Time`, and `Period`
 - Role: comparison predicate
-- Strategy: when both sides are bound, compares and returns `factCC()`/`falsehoodCC()`; with one side open it records the open falsehood via `set(i, …).falsehoodsII()`, mirroring the integer comparison. `Period` is compared by a **nominal** magnitude (months = 30 days, years = 365), an explicit convention because `P1M` vs `P30D` has no exact ordering.
+- Strategy: when both sides are bound, compares and returns `factCC()`/`falsehoodCC()`; with one side open it records the open falsehood via `set(i, …).falsehoodsII()`, mirroring the integer comparison. `Period` is compared by a **nominal** magnitude (a month = 30 days, a year = 365, every 12 months a year), an explicit convention because `P1M` vs `P30D` has no exact ordering.
 
 ---
 

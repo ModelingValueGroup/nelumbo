@@ -29,7 +29,7 @@ import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 // from src/main/resources/org/modelingvalue/nelumbo/bugs/ whose query
 // expectations state the CORRECT behavior. While the bug exists the method is
 // ABORTED (grey); once fixed it FAILS with "KNOWN BUG APPEARS FIXED" - then
-// remove the @KnownBug and promote the method to RegressionTest (thirty-one
+// remove the @KnownBug and promote the method to RegressionTest (thirty-three
 // promoted so far: two on 2026-09-11, three on 2026-09-24, four on 2026-09-25,
 // one on 2026-10-02, five on 2026-10-06, on 2026-10-18 one merged from
 // three unbound-lookup repros whose remaining expectations were wrong: a
@@ -100,6 +100,11 @@ import org.modelingvalue.nelumbo.tools.NelumboEvaluator.EvalResult;
 // head variable) and nested-generic-struct-expression-equality (the common
 // type of two generic types with the same constructor is taken per type
 // argument).
+// Promoted on 2026-12-09 (issues #171 and #172): datetime-bare-binding-value
+// (the DateTime literal has precedence 101, so a date-time is one value in the
+// <Literal#100> hole of a bare expected result) and datetime-year-360 (period
+// comparison counts every 12 months as a year of 365 days, the months left as
+// 30 days each).
 //
 // Findings WITHOUT an .nl repro (from the 2026-09-07 review; kept here so
 // they are not lost - they cannot be tested from this suite):
@@ -208,12 +213,6 @@ public class KnownBugsTest extends NelumboTestBase {
         bugResource("set-builder-equals-any-set.nl");
     }
 
-    @KnownBug("year counted as 360 days in period comparison")
-    @Test
-    public void datetimeYear360() {
-        bugResource("datetime-year-360.nl");
-    }
-
     @KnownBug("0-arity function (lst == [1,2,3]) passed as an argument crashes a native with argument type mismatch")
     @Test
     public void zeroArityFunctionArgumentCrash() {
@@ -230,12 +229,6 @@ public class KnownBugsTest extends NelumboTestBase {
     @Test
     public void givenResultCallCrash() {
         bugResource("given-result-call-crash.nl");
-    }
-
-    @KnownBug("date-time value with a time cannot be written bare in an expected result ([(2024-01-15T11:30)] does not parse)")
-    @Test
-    public void datetimeBareBindingValue() {
-        bugResource("datetime-bare-binding-value.nl");
     }
 
     @KnownBug("pattern starting with a repetition of holes (<(> <Person> <,> , <)+> are friends) accepts only one element")

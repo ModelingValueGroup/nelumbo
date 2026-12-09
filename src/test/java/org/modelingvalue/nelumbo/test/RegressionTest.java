@@ -426,6 +426,19 @@ public class RegressionTest extends NelumboTestBase {
         testResource("empty-collection-literal-rejected-as-argument.nl");
     }
 
+    // a date-time value with a time can be written bare in an expected result
+    // (was bugs/datetime-bare-binding-value.nl)
+    @RepeatedTest(10)
+    public void datetimeBareBindingValue() {
+        testResource("datetime-bare-binding-value.nl");
+    }
+
+    // period comparison counts a year as 365 days (was bugs/datetime-year-360.nl)
+    @RepeatedTest(10)
+    public void datetimeYear360() {
+        testResource("datetime-year-360.nl");
+    }
+
     // An exception in a built-in operation leaves the query unknown: an error
     // with the exception's message and no result; the other queries still
     // evaluate (was bugs/integers-div-zero.nl,

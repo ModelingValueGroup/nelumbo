@@ -149,7 +149,7 @@ A struct application is a literal when all its arguments are literals (`vec(1,2)
 
 ```nelumbo
 struct Set<E>     ::= { <(> <(> <E> <|> .. <)> <,> , <)*> }  @nelumbo.collections.NSet
-struct DateTime   ::= <[> <Date> T <Time> <]> #100           @nelumbo.datetime.NDateTime
+struct DateTime   ::= <[> <Date> T <Time> <]> #101           @nelumbo.datetime.NDateTime
 ```
 
 ### Literal enumerations

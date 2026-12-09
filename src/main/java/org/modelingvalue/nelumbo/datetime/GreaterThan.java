@@ -52,9 +52,9 @@ public final class GreaterThan extends Predicate {
 
     @SuppressWarnings({ "unchecked", "rawtypes" })
     private static Integer compare(Object left, Object right) {
-        // Periods compare by a nominal magnitude: months are 30 days, years 365 (P1M vs
-        // P30D has no
-        // exact answer, so this is an explicit convention, not an exact ordering).
+        // Periods compare by a nominal magnitude: a month is 30 days, a year (every 12
+        // months) 365. P1M vs P30D has no exact answer, so this is an explicit
+        // convention, not an exact ordering.
         if (left instanceof IsoDuration a && right instanceof IsoDuration b) {
             return Long.compare(nominalSeconds(a), nominalSeconds(b));
         }
@@ -66,7 +66,9 @@ public final class GreaterThan extends Predicate {
     }
 
     private static long nominalSeconds(IsoDuration value) {
-        long days = value.period().toTotalMonths() * 30L + value.period().getDays();
+        // Whole years first, in months: P12M is P1Y, and P1Y2M is the same written as P14M.
+        long months = value.period().toTotalMonths();
+        long days = months / 12 * 365L + months % 12 * 30L + value.period().getDays();
         return days * 86_400L + value.duration().getSeconds();
     }
 

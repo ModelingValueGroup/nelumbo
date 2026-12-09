@@ -508,7 +508,7 @@ import nelumbo.integers
 
 DateTime :: Object    Date :: Object    Time :: Object    Period :: Object
 
-struct DateTime ::= <[> <Date> T <Time> <]> #100                 @...NDateTime
+struct DateTime ::= <[> <Date> T <Time> <]> #101                 @...NDateTime
 DateTime ::= <DateTime> + <Period> #40, ...
 Date     ::= <[> <NUMBER> - <NUMBER> - <NUMBER> <]>              @...NDate,     <Date> + <Period> #40, ...
 Time     ::= <[> <NUMBER> : <NUMBER> ... <]>                    @...NTime,     <Time> + <Period> #40, ...
@@ -539,7 +539,7 @@ The same rewrites as the numeric modules. Subtraction is `datetime_add` permuted
 ### Idioms to notice
 
 - **The literals are connected-token groups.** Each is wrapped in `<[> … <]>`, which forbids whitespace between the inner tokens — that is what makes `2024-01-15` tokenize tightly rather than as three numbers and two minus signs.
-- **Periods carry two semantics at once.** They use *field-based* equality (`P1M != P30D`) but a *nominal* magnitude for ordering (months = 30 days, years = 365). The module is a compact case study in modelling domain semantics through the native's `equals`/`compare`, not the grammar.
+- **Periods carry two semantics at once.** They use *field-based* equality (`P1M != P30D`) but a *nominal* magnitude for ordering (a month = 30 days, a year = 365, every 12 months a year). The module is a compact case study in modelling domain semantics through the native's `equals`/`compare`, not the grammar.
 - **Validation happens at parse time.** Invalid dates and malformed periods reject with `file:line:col` during parsing, so they never reach the query engine as falsehoods.
 
 See [`../reference/packages/datetime.md`](../reference/packages/datetime.md) for the full per-operator reference and [`datetimeTest.nl`](../../src/main/resources/org/modelingvalue/nelumbo/tests/datetimeTest.nl) for the executable specification.

@@ -90,6 +90,7 @@ P1M != P30D ? [()][]
 //
 // forward-compute: solve the resulting instant
 2024-01-15T10:00:00 + PT1H30M = a ? [(a=2024-01-15T11:30)][..]
+2024-01-15T10:00:00 + PT1H30M     ? [(2024-01-15T11:30)][..]
 // =========================================================================
 
 // duration +/- duration (period_add predicate — deterministic)
@@ -133,9 +134,13 @@ P1D * 3 ? [(P3D)][..]
 P2D > P1D                                 ? [()][]
 P1D > P2D                                 ? [][()]
 PT2H >= PT2H                              ? [()][]
-// Period ordering is by *nominal* magnitude (month = 30 days, year = 365):
-P1M > P29D ? [()][]
-P31D > P1M ? [()][]
+// Period ordering is by *nominal* magnitude (month = 30 days, year = 365;
+// every 12 months count as a year):
+P1M > P29D  ? [()][]
+P31D > P1M  ? [()][]
+P1Y > P364D ? [()][]
+P366D > P1Y ? [()][]
+P1Y > P12M  ? [][()]
 // P1M and P30D are nominally equal, but '>=' derives from '>' | '=' and
 // Period equality is field-based (P1M != P30D), so this is *false*:
 P1M >= P30D ? [][()]

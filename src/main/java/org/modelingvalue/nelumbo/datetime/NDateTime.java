@@ -28,7 +28,7 @@ import org.modelingvalue.nelumbo.lang.Functor;
 import org.modelingvalue.nelumbo.syntax.ParseContext;
 import org.modelingvalue.nelumbo.syntax.ParseException;
 
-// DateTime ::= <[> <Date> T <Time#50> <]>
+// struct DateTime ::= <[> <Date> T <Time> <]> #101
 public final class NDateTime extends Node {
     @Serial
     private static final long serialVersionUID = 6807816666027178736L;

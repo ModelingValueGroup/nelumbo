@@ -5,7 +5,9 @@ Date                :: Object
 Time                :: Object
 Period              :: Object
 
-struct DateTime     ::= <[> <Date> T <Time> <]> #100 @nelumbo.datetime.NDateTime
+// #101: above the atomic precedence 100, so that a date-time is also one value in a #100 hole
+// (a bare value in an expected result is a <Literal#100>).
+struct DateTime     ::= <[> <Date> T <Time> <]> #101 @nelumbo.datetime.NDateTime
 DateTime            ::= <DateTime> + <Period> #40,
                         <DateTime> - <Period> #40
 
