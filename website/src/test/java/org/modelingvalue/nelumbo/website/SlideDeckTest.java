@@ -84,6 +84,13 @@ class SlideDeckTest {
         assertFalse(rendered.contains("```"), rendered);
     }
 
+    /** The deck's markdown sits in a textarea, which decodes character references once before reveal reads it. */
+    @Test
+    void aHoleInACommentSurvivesTheTextareaOfTheDeck() {
+        String rendered = SlideDeck.render("```nelumbo\nPerson :: Object // <Person> & more\n```\n");
+        assertTrue(rendered.contains("// &amp;lt;Person&amp;gt; &amp;amp; more"), rendered);
+    }
+
     @Test
     void theDocsPageOfTheDeckUsesTheContextToo() {
         String md = "# Slides\n\n<!-- nelumbo-context\nInteger ::= twice(<Integer>)\nInteger n\n-->\n\n```nelumbo\ntwice(n) == n+n\n```\n";

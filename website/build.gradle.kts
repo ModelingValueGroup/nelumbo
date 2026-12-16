@@ -145,6 +145,17 @@ tasks.register<JavaExec>("slideDeck") {
     args(deck.asFile.absolutePath, colored.get().asFile.absolutePath)
 }
 
+// The slides of build-slides (docs/site, needs Docker) as one pdf, a page per slide, printed by Playwright's chromium
+// or else an installed Chrome or Edge. npmBundle installs Playwright itself (npm ci).
+tasks.register<Exec>("slidesPdf") {
+    description = "print the slide deck to build/slides/nelumbo-slides.pdf"
+    dependsOn(":build-slides", npmBundle)
+    val site = rootProject.layout.projectDirectory.dir("docs/site").asFile.absolutePath
+    val pdf  = rootProject.layout.buildDirectory.file("slides/nelumbo-slides.pdf").get().asFile.absolutePath
+    workingDir = frontendDir.asFile
+    commandLine(findNpm(), "run", "slides:pdf", "--", site, pdf)
+}
+
 tasks.register<ShadowJar>("serverJar") {
     archiveBaseName.set(archiveName)
     // Produce a single shaded jar without the default "-all" classifier

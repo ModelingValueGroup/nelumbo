@@ -115,7 +115,7 @@ Nothing to install: a browser is all you need.
 
 ## How we work
 
-* Everyone works in the **same order**: the tutorial's
+* Everyone works in the **same order**: the order of the tutorial
 * Work in **pairs**: one types, both think; switch roles now and then
 * At a **checkpoint** everyone stops, finished or not, and we compare notes
 * **Behind?** Use **Show solution** to catch up: we start each round together

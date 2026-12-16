@@ -192,3 +192,35 @@ html:root {
 .reveal .slides {
   z-index: 1;
 }
+
+/* Print view (?view=print, used by :website:slidesPdf): the deck is one long document there, so every page gets its
+   own watermark and version label */
+.reveal-print .reveal::before,
+.reveal-print .reveal::after {
+  display: none;
+}
+
+.reveal-print .pdf-page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("nelumbo.svg") center / 50% no-repeat;
+  opacity: 0.07;
+  z-index: 0;
+}
+
+.reveal-print .pdf-page::after {
+  content: "nelumbo @VERSION@";
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 31;
+  padding: 5px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--nl-faint);
+}
+
+.reveal-print .pdf-page > section {
+  z-index: 1;
+}

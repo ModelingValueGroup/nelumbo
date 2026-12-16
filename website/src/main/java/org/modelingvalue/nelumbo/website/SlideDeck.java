@@ -27,6 +27,9 @@ import java.util.regex.Pattern;
  * {@code ```nelumbo} block (with the {@code nelumbo-context} comment before it) becomes a {@code pre/code} element
  * colored by {@link NelumboHighlighter}, the same colors as the docs and the editors. The class {@code nohighlight}
  * keeps highlight.js off it, {@code data-noescape} keeps reveal from escaping the spans, {@code hljs} keeps the deck's code style.
+ * <p>
+ * mkslides puts the markdown in a {@code textarea}, which decodes the character references once before reveal reads it. So
+ * they are escaped once more: {@code &lt;Person&gt;} in a comment would otherwise become an (invisible) html tag.
  */
 public final class SlideDeck {
 
@@ -55,7 +58,8 @@ public final class SlideDeck {
         StringBuilder sb = new StringBuilder();
         while (m.find()) {
             Block b = block(m);
-            String html = "<pre><code class=\"hljs nohighlight\" data-noescape>" + NelumboHighlighter.shared().highlight(b.context(), b.code()) + "</code></pre>";
+            String colored = NelumboHighlighter.shared().highlight(b.context(), b.code()).replace("&", "&amp;");
+            String html = "<pre><code class=\"hljs nohighlight\" data-noescape>" + colored + "</code></pre>";
             m.appendReplacement(sb, Matcher.quoteReplacement(html));
         }
         m.appendTail(sb);

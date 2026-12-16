@@ -8,7 +8,8 @@
     "dist": "npm ci && npm run build",
     "test:e2e": "(cd ../../../.. && ./gradlew :website:serverJar) && playwright test",
     "test:e2e:install": "playwright install --with-deps chromium",
-    "test:load": "node load/loadtest.mts"
+    "test:load": "node load/loadtest.mts",
+    "slides:pdf": "node slides/print.mjs"
   },
   "dependencies": {
     "monaco-editor": "~0.34.1",
