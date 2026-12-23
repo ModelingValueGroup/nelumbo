@@ -39,7 +39,7 @@ dependencies {
     implementation(libs.lsp4j.websocket.jakarta)
     // Jakarta WebSocket server (Tyrus)
     implementation("org.glassfish.tyrus:tyrus-server:2.2.2")
-    implementation("org.glassfish.tyrus:tyrus-container-grizzly-server:2.2.2")
+    implementation("org.glassfish.tyrus:tyrus-container-grizzly-server:2.2.3")
     implementation(libs.jackson.databind)
     implementation(libs.jackson.dataformat.xml)
     implementation("org.tomlj:tomlj:2.2.0")
